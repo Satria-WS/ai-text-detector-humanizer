@@ -157,17 +157,34 @@ export function HistoryTable({
         />
       ) : (
         <>
-          <TableContainer component={Paper} variant="outlined">
-            <Table size="small" aria-label="Saved history records">
+          {/* Desktop / Tablet Table (fixed layout prevents horizontal cut-off) */}
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'hidden' }}
+          >
+            <Table
+              size="small"
+              aria-label="Saved history records"
+              sx={{
+                tableLayout: 'fixed',
+                width: '100%',
+                '& th, & td': { px: 1.25 },
+              }}
+            >
               <TableHead>
                 <TableRow>
-                  <TableCell>Type</TableCell>
-                  <TableCell>Source</TableCell>
-                  <TableCell>Outcome / Style</TableCell>
+                  <TableCell sx={{ width: 140 }}>Type</TableCell>
+                  <TableCell sx={{ width: 148 }}>Source</TableCell>
+                  <TableCell sx={{ width: 190 }}>Outcome / Style</TableCell>
                   <TableCell>Preview</TableCell>
-                  <TableCell align="right">Words</TableCell>
-                  <TableCell>Saved</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  <TableCell align="right" sx={{ width: 64 }}>
+                    Words
+                  </TableCell>
+                  <TableCell sx={{ width: 158 }}>Saved</TableCell>
+                  <TableCell align="right" sx={{ width: 88 }}>
+                    Actions
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -177,7 +194,7 @@ export function HistoryTable({
 
                   return (
                     <TableRow key={`${item.recordType}-${item.id}`} hover>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <TableCell>
                         <Chip
                           size="small"
                           icon={
@@ -193,26 +210,33 @@ export function HistoryTable({
                         />
                       </TableCell>
 
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                          <Chip size="small" label={item.inputType} variant="outlined" />
+                      <TableCell>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+                          <Chip
+                            size="small"
+                            label={item.inputType}
+                            variant="outlined"
+                            sx={{ flexShrink: 0 }}
+                          />
                           {item.fileName && (
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              sx={{ maxWidth: 140 }}
-                              noWrap
-                            >
-                              {item.fileName}
-                            </Typography>
+                            <Tooltip title={item.fileName}>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{ minWidth: 0 }}
+                                noWrap
+                              >
+                                {item.fileName}
+                              </Typography>
+                            </Tooltip>
                           )}
                         </Stack>
                       </TableCell>
 
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <TableCell>
                         {isDetection && item.score !== null && labelMeta ? (
                           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 700, flexShrink: 0 }}>
                               {item.score}/100
                             </Typography>
                             <Chip
@@ -222,13 +246,13 @@ export function HistoryTable({
                             />
                           </Stack>
                         ) : (
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography variant="body2" color="text.secondary" noWrap>
                             {item.tone} · {item.intensity} · {item.language?.toUpperCase()}
                           </Typography>
                         )}
                       </TableCell>
 
-                      <TableCell sx={{ maxWidth: 320 }}>
+                      <TableCell>
                         <Typography variant="body2" color="text.secondary" noWrap>
                           {truncateText(item.preview, 110)}
                         </Typography>
@@ -273,6 +297,91 @@ export function HistoryTable({
               </TableBody>
             </Table>
           </TableContainer>
+
+          {/* Mobile Card List (no horizontal overflow on narrow viewports) */}
+          <Stack spacing={1.5} sx={{ display: { xs: 'flex', md: 'none' } }}>
+            {data.items.map((item) => {
+              const isDetection = item.recordType === 'detection';
+              const labelMeta = item.label ? LABEL_META[item.label] : null;
+
+              return (
+                <Paper key={`card-${item.recordType}-${item.id}`} variant="outlined" sx={{ p: 2 }}>
+                  <Stack spacing={1.25}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}
+                    >
+                      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                        <Chip
+                          size="small"
+                          icon={
+                            isDetection ? (
+                              <ManageSearchIcon fontSize="small" />
+                            ) : (
+                              <AutoFixHighIcon fontSize="small" />
+                            )
+                          }
+                          label={isDetection ? 'Detection' : 'Humanization'}
+                          color={isDetection ? 'primary' : 'secondary'}
+                          variant="outlined"
+                        />
+                        <Chip size="small" label={item.inputType} variant="outlined" />
+                      </Stack>
+
+                      <Stack direction="row" spacing={0.5}>
+                        <IconButton
+                          component={Link}
+                          nativeButton={false}
+                          href={`/history/${item.id}`}
+                          size="small"
+                          aria-label={`View record ${item.id}`}
+                        >
+                          <VisibilityOutlinedIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          color="error"
+                          aria-label={`Delete record ${item.id}`}
+                          onClick={() => setTargetToDelete(item)}
+                        >
+                          <DeleteOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
+                    </Stack>
+
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                      {isDetection && item.score !== null && labelMeta ? (
+                        <>
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            {item.score}/100
+                          </Typography>
+                          <Chip size="small" label={labelMeta.text} color={labelMeta.color} />
+                        </>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">
+                          {item.tone} · {item.intensity} · {item.language?.toUpperCase()}
+                        </Typography>
+                      )}
+                      {item.fileName && (
+                        <Typography variant="caption" color="text.secondary" noWrap>
+                          · {item.fileName}
+                        </Typography>
+                      )}
+                    </Stack>
+
+                    <Typography variant="body2" color="text.secondary">
+                      {truncateText(item.preview, 140)}
+                    </Typography>
+
+                    <Typography variant="caption" color="text.secondary">
+                      {item.wordCount} words · {formatDateId(item.createdAt)}
+                    </Typography>
+                  </Stack>
+                </Paper>
+              );
+            })}
+          </Stack>
 
           {data.totalPages > 1 && (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { Box, Container } from '@mui/material';
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { Navbar } from '@/components/shared/navbar';
 import { PrivacyBanner } from '@/components/shared/privacy-banner';
 import './globals.css';
@@ -29,15 +30,17 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
       <body>
-        <AppProvider>
-          <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-            <Navbar />
-            <Container component="main" maxWidth="lg" sx={{ flexGrow: 1, py: { xs: 2.5, sm: 4 } }}>
-              <PrivacyBanner />
-              {children}
-            </Container>
-          </Box>
-        </AppProvider>
+        <AppRouterCacheProvider>
+          <AppProvider>
+            <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+              <Navbar />
+              <Container component="main" maxWidth="lg" sx={{ flexGrow: 1, py: { xs: 2.5, sm: 4 } }}>
+                <PrivacyBanner />
+                {children}
+              </Container>
+            </Box>
+          </AppProvider>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );
