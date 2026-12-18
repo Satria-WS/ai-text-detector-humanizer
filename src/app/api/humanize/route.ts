@@ -163,15 +163,6 @@ async function parseRequest(request: Request): Promise<ParsedHumanizeRequest> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    // Fail fast with a clear message when the Gemini key is not configured.
-    if (!env.GEMINI_API_KEY) {
-      throw new ApiError(
-        'Gemini API key is missing. Set GEMINI_API_KEY in .env.',
-        502,
-        'GEMINI_AUTH_FAILED',
-      );
-    }
-
     // 1. Parse & validate the request (JSON or multipart, magic-byte checked).
     const parsed = await parseRequest(request);
 
@@ -182,6 +173,15 @@ export async function POST(request: Request): Promise<Response> {
         `Text is too long. Maximum ${MAX_WORD_COUNT} words per request (received ${beforeStats.wordCount}).`,
         400,
         'TEXT_TOO_LONG',
+      );
+    }
+
+    // Fail fast with a clear message when the Gemini key is not configured.
+    if (!env.GEMINI_API_KEY) {
+      throw new ApiError(
+        'Gemini API key is missing. Set GEMINI_API_KEY in .env.',
+        502,
+        'GEMINI_AUTH_FAILED',
       );
     }
 

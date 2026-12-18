@@ -7,11 +7,12 @@
  */
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
+import BookmarkAddedIcon from '@mui/icons-material/BookmarkAdded';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DownloadIcon from '@mui/icons-material/Download';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import {
   Alert,
@@ -28,6 +29,7 @@ import {
   Typography,
 } from '@mui/material';
 import { toast } from 'sonner';
+import { FileDropzone } from '@/components/shared/file-dropzone';
 import { ApiClientError } from '@/lib/api-client';
 import { useHumanizeText } from '../api/use-humanize-text';
 import { HUMANIZER_DISCLAIMER } from '../schemas/humanizer-schema';
@@ -43,9 +45,14 @@ export interface HumanizerPanelProps {
   focusExcerpts?: string[];
   /** Enables the "Re-check Score" handoff button back to the Detector. */
   onRecheckScore?: (rewrittenText: string) => void;
+  /** Optional handler to save the current humanization result to history. */
+  onSaveToHistory?: (payload: {
+    result: HumanizeResult;
+    inputText: string;
+  }) => Promise<boolean> | boolean | void;
+  /** True while a save-to-history request is in flight. */
+  isSavingHistory?: boolean;
 }
-
-const ACCEPTED_FILE_TYPES = '.pdf,.docx,application/pdf';
 
 const DEFAULT_OPTIONS: HumanizeOptions = {
   language: 'id',
@@ -64,6 +71,8 @@ export function HumanizerPanel({
   initialText = '',
   focusExcerpts = [],
   onRecheckScore,
+  onSaveToHistory,
+  isSavingHistory = false,
 }: HumanizerPanelProps) {
   const [text, setText] = useState(initialText);
   const [prevInitialText, setPrevInitialText] = useState(initialText);
@@ -71,7 +80,7 @@ export function HumanizerPanel({
   const [options, setOptions] = useState<HumanizeOptions>(DEFAULT_OPTIONS);
   const [result, setResult] = useState<HumanizeResult | null>(null);
   const [originalText, setOriginalText] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isSaved, setIsSaved] = useState(false);
 
   const humanizeMutation = useHumanizeText();
 
@@ -88,6 +97,7 @@ export function HumanizerPanel({
   const handleHumanize = () => {
     humanizeMutation.reset();
     setResult(null);
+    setIsSaved(false);
 
     const input = file
       ? { file, options }
@@ -98,6 +108,17 @@ export function HumanizerPanel({
         setOriginalText(file ? '' : text);
       },
     });
+  };
+
+  const handleSaveToHistory = async () => {
+    if (!result || !onSaveToHistory || isSaved || isSavingHistory) return;
+    const inputText =
+      originalText.trim() ||
+      (result.fileName ? `[File: ${result.fileName}]` : 'Uploaded document');
+    const saved = await onSaveToHistory({ result, inputText });
+    if (saved !== false) {
+      setIsSaved(true);
+    }
   };
 
   const handleFileChange = (selected: File | null) => {
@@ -175,30 +196,13 @@ export function HumanizerPanel({
 
           <ToneControls value={options} onChange={setOptions} disabled={isPending} />
 
+          <FileDropzone
+            file={file}
+            onFileSelect={handleFileChange}
+            disabled={isPending}
+          />
+
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPTED_FILE_TYPES}
-              hidden
-              onChange={(event) => handleFileChange(event.target.files?.[0] ?? null)}
-            />
-            <Button
-              variant="outlined"
-              startIcon={<UploadFileIcon />}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isPending}
-            >
-              Upload PDF / DOCX
-            </Button>
-            {file && (
-              <Chip
-                label={file.name}
-                onDelete={() => handleFileChange(null)}
-                disabled={isPending}
-                size="small"
-              />
-            )}
             <Box sx={{ flexGrow: 1 }} />
             <Button
               variant="contained"
@@ -251,6 +255,25 @@ export function HumanizerPanel({
               >
                 Download .txt
               </Button>
+              {onSaveToHistory && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={handleSaveToHistory}
+                  disabled={isSaved || isSavingHistory}
+                  startIcon={
+                    isSavingHistory ? (
+                      <CircularProgress size={14} color="inherit" />
+                    ) : isSaved ? (
+                      <BookmarkAddedIcon />
+                    ) : (
+                      <BookmarkAddOutlinedIcon />
+                    )
+                  }
+                >
+                  {isSaved ? 'Saved' : isSavingHistory ? 'Saving…' : 'Save to History'}
+                </Button>
+              )}
               {onRecheckScore && (
                 <Button
                   size="small"

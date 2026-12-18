@@ -474,23 +474,23 @@ Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify f
 
 ### Phase 5 — Shared UI, Workspace Composition & History Feature
 
-* [ ] **Task 5.1 — Shared domain-agnostic UI components**
+* [x] **Task 5.1 — Shared domain-agnostic UI components**
   * **Files:** `src/components/shared/navbar.tsx`, `privacy-banner.tsx`, `file-dropzone.tsx`, `empty-state.tsx`, `confirm-dialog.tsx`
   * **Spec:** Pure UI using MUI `sx` prop. Must NOT import from `@/features/*` or `@/app/*`. `privacy-banner.tsx` must warn Free Tier users not to upload confidential documents.
 
-* [ ] **Task 5.2 — Workspace shell & root public page**
+* [x] **Task 5.2 — Workspace shell & root public page**
   * **Files:** `src/app/(public)/_components/workspace-shell.tsx`, `src/app/(public)/page.tsx`
   * **Spec:** `'use client'` inside `workspace-shell.tsx`; manages active tab (`detect` | `humanize`) and shared handoff state between `<DetectorPanel />` and `<HumanizerPanel />` (imported via each feature's `index.ts`). Mount `<WorkspaceShell />` in `src/app/(public)/page.tsx`.
 
-* [ ] **Task 5.3 — History schemas, types & Prisma mapper**
+* [x] **Task 5.3 — History schemas, types & Prisma mapper**
   * **Files:** `src/features/history/schemas/history-schema.ts`, `src/features/history/types/history.types.ts`, `src/features/history/server/mappers.ts`
   * **Spec:** `mappers.ts` (`import 'server-only';`) converts Prisma `DetectionRecord` / `HumanizationRecord` rows (parsing `*Json` string columns with `safeJsonParse`) into clean domain objects.
 
-* [ ] **Task 5.4 — History Server Queries & Server Actions**
+* [x] **Task 5.4 — History Server Queries & Server Actions**
   * **Files:** `src/features/history/server/queries/get-history.ts`, `get-history-by-id.ts`, `src/features/history/server/actions/save-detection.ts`, `save-humanization.ts`, `delete-record.ts`
   * **Spec:** All files start with `import 'server-only';` (plus `'use server';` on actions). Validate inputs with Zod, truncate previews to 500 chars, return `ActionResponse<T>`, and call `revalidatePath('/history')` after mutations.
 
-* [ ] **Task 5.5 — History UI & App Routes**
+* [x] **Task 5.5 — History UI & App Routes**
   * **Files:** `src/features/history/components/history-table.tsx`, `history-detail-card.tsx`, `src/features/history/index.ts`, `src/app/history/page.tsx`, `src/app/history/loading.tsx`, `src/app/history/error.tsx`, `src/app/history/[id]/page.tsx`, `src/app/history/[id]/loading.tsx`
   * **Spec:** `page.tsx` calls server queries and passes mapped objects to feature components. Add skeleton loaders, error boundary, and `EmptyState` when 0 records exist.
 
@@ -508,7 +508,7 @@ Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify f
   * Click **"Rewrite This Text"** (Detector → Humanizer) and **"Re-check Score"** (Humanizer → Detector).
   * Save records and verify list, detail page, and delete flow on `/history`.
 
-* [ ] **Task 6.2 — Error & boundary check**
+* [x] **Task 6.2 — Error & boundary check**
   * Upload oversized file (`> 4 MB`) → verify `413` toast.
   * Rename `.txt` to `.pdf` and upload → verify magic-byte `400` rejection.
   * Confirm `npm run lint` reports zero `import/no-restricted-paths` violations.

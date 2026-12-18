@@ -6,8 +6,9 @@
  */
 'use client';
 
-import { useRef, useState } from 'react';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
+import { useState } from 'react';
+import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
+import BookmarkAddedIcon from '@mui/icons-material/BookmarkAdded';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import {
   Alert,
@@ -20,6 +21,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { FileDropzone } from '@/components/shared/file-dropzone';
 import { ApiClientError } from '@/lib/api-client';
 import { useDetectContent } from '../api/use-detect-content';
 import { DETECTION_DISCLAIMER } from '../schemas/detection-schema';
@@ -36,17 +38,27 @@ export interface DetectorPanelProps {
     text: string;
     focusExcerpts: string[];
   }) => void;
+  /** Optional handler to save the current detection result to history. */
+  onSaveToHistory?: (payload: {
+    result: DetectionResult;
+    excerpt: string;
+  }) => Promise<boolean> | boolean | void;
+  /** True while a save-to-history request is in flight. */
+  isSavingHistory?: boolean;
 }
 
-const ACCEPTED_FILE_TYPES = '.pdf,.docx,application/pdf';
-
-export function DetectorPanel({ initialText = '', onSendToHumanizer }: DetectorPanelProps) {
+export function DetectorPanel({
+  initialText = '',
+  onSendToHumanizer,
+  onSaveToHistory,
+  isSavingHistory = false,
+}: DetectorPanelProps) {
   const [text, setText] = useState(initialText);
   const [prevInitialText, setPrevInitialText] = useState(initialText);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [analyzedText, setAnalyzedText] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isSaved, setIsSaved] = useState(false);
 
   const detectMutation = useDetectContent();
 
@@ -63,6 +75,7 @@ export function DetectorPanel({ initialText = '', onSendToHumanizer }: DetectorP
   const handleAnalyze = () => {
     detectMutation.reset();
     setResult(null);
+    setIsSaved(false);
 
     const input = file ? { file } : { text };
     detectMutation.mutate(input, {
@@ -71,6 +84,17 @@ export function DetectorPanel({ initialText = '', onSendToHumanizer }: DetectorP
         setAnalyzedText(file ? '' : text);
       },
     });
+  };
+
+  const handleSaveToHistory = async () => {
+    if (!result || !onSaveToHistory || isSaved || isSavingHistory) return;
+    const excerpt =
+      analyzedText.trim() ||
+      (result.fileName ? `[File: ${result.fileName}] ${result.summary}` : result.summary);
+    const saved = await onSaveToHistory({ result, excerpt });
+    if (saved !== false) {
+      setIsSaved(true);
+    }
   };
 
   const handleFileChange = (selected: File | null) => {
@@ -125,30 +149,13 @@ export function DetectorPanel({ initialText = '', onSendToHumanizer }: DetectorP
             />
           </Box>
 
+          <FileDropzone
+            file={file}
+            onFileSelect={handleFileChange}
+            disabled={isPending}
+          />
+
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPTED_FILE_TYPES}
-              hidden
-              onChange={(event) => handleFileChange(event.target.files?.[0] ?? null)}
-            />
-            <Button
-              variant="outlined"
-              startIcon={<UploadFileIcon />}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isPending}
-            >
-              Upload PDF / DOCX
-            </Button>
-            {file && (
-              <Chip
-                label={file.name}
-                onDelete={() => handleFileChange(null)}
-                disabled={isPending}
-                size="small"
-              />
-            )}
             <Box sx={{ flexGrow: 1 }} />
             <Button
               variant="contained"
@@ -240,12 +247,32 @@ export function DetectorPanel({ initialText = '', onSendToHumanizer }: DetectorP
               </Box>
             )}
 
-            {onSendToHumanizer && (
-              <Box>
-                <Button variant="contained" color="secondary" onClick={handleSendToHumanizer}>
-                  Rewrite This Text
-                </Button>
-              </Box>
+            {(onSendToHumanizer || onSaveToHistory) && (
+              <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
+                {onSendToHumanizer && (
+                  <Button variant="contained" color="secondary" onClick={handleSendToHumanizer}>
+                    Rewrite This Text
+                  </Button>
+                )}
+                {onSaveToHistory && (
+                  <Button
+                    variant="outlined"
+                    onClick={handleSaveToHistory}
+                    disabled={isSaved || isSavingHistory}
+                    startIcon={
+                      isSavingHistory ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : isSaved ? (
+                        <BookmarkAddedIcon />
+                      ) : (
+                        <BookmarkAddOutlinedIcon />
+                      )
+                    }
+                  >
+                    {isSaved ? 'Saved to History' : isSavingHistory ? 'Saving…' : 'Save to History'}
+                  </Button>
+                )}
+              </Stack>
             )}
 
             <Typography variant="caption" color="text.secondary">
