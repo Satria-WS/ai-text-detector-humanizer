@@ -386,23 +386,23 @@ Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify f
 
 ### Phase 2 — Pure Utilities & Document Extractors (`src/lib/`)
 
-* [ ] **Task 2.1 — Helper utilities**
+* [x] **Task 2.1 — Helper utilities**
   * **Files:** `src/lib/utils.ts`
   * **Spec:** Export `safeJsonParse<T>(raw: string, fallback: T): T`, `truncateText(text: string, maxLength = 500): string`, and `formatDateId(date: Date | string): string`.
 
-* [ ] **Task 2.2 — Deterministic text statistics**
+* [x] **Task 2.2 — Deterministic text statistics**
   * **Files:** `src/lib/text-stats.ts`
   * **Spec:** Export `TextStats` type and `computeTextStats(text: string): TextStats` returning `{ wordCount, sentenceCount, avgWordsPerSentence, sentenceLengthVariation }`. Must be pure TypeScript (no Node/browser-only APIs).
 
-* [ ] **Task 2.3 — Fact preservation checker**
+* [x] **Task 2.3 — Fact preservation checker**
   * **Files:** `src/lib/fact-checker.ts`
   * **Spec:** Export `findMissingFacts(originalText: string, rewrittenText: string): string[]`. Extract numbers, 4-digit years, percentages (`\d+%`), and URLs via regex; return warning strings for tokens missing in `rewrittenText`.
 
-* [ ] **Task 2.4 — File magic-byte validator**
+* [x] **Task 2.4 — File magic-byte validator**
   * **Files:** `src/lib/file-validator.ts`
   * **Spec:** Export `MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024` and `validateDocumentFile(file: File): Promise<{ inputType: 'PDF' | 'DOCX'; buffer: Buffer }>`. Inspect leading magic bytes (`%PDF` for PDF; `PK` ZIP header for DOCX). Throw typed errors with HTTP status metadata (`400` invalid type, `413` too large).
 
-* [ ] **Task 2.5 — Document extractors (DOCX, PDF & Dispatcher)**
+* [x] **Task 2.5 — Document extractors (DOCX, PDF & Dispatcher)**
   * **Files:** `src/lib/extractors/docx-extractor.ts`, `src/lib/extractors/pdf-extractor.ts`, `src/lib/extractors/extract-text.ts`
   * **Spec:**
     * `docx-extractor.ts`: use `mammoth.extractRawText({ buffer })` and normalize whitespace.
