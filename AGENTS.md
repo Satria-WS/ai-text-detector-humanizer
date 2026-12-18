@@ -1,3 +1,47 @@
+# AI Text Detector & Humanizer Studio
+
+Full-stack Next.js 16 (App Router) app that estimates AI-generation likelihood of text, PDF, and DOCX input via the Gemini API, rewrites text with a "humanizer", and stores results in a shared history. No authentication — all history records are global. Local dev uses SQLite via Prisma; production targets Neon PostgreSQL (see `.env.example`).
+
+## Commands
+
+- `npm run dev` / `npm run build` / `npm run start` — dev server, production build, production server.
+- `npm run lint` — ESLint (flat config in `eslint.config.mjs`). Single file: `npx eslint src/path/to/file.ts`.
+- `npx tsc --noEmit` — type check (no emit; `strict` is on).
+- `npx prisma generate`, `npx prisma migrate dev`, `npx prisma migrate reset` — Prisma client / local SQLite migrations.
+- `npx tsx prisma/seed.ts` — seed sample detection/humanization records (no npm script for this).
+- There is **no test runner or test suite** in this repo. Do not claim test coverage; verify changes with `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
+
+## Code layout
+
+- `src/app/` — App Router: `(public)/page.tsx` (home, composed by `workspace-shell.tsx`), `api/detect/route.ts`, `api/humanize/route.ts`, `history/` pages with `loading`/`error`/`not-found` boundaries, `layout.tsx`, `provider.tsx` (MUI theme + TanStack Query + sonner Toaster).
+- `src/features/` — three isolated features: `ai-detector/`, `text-humanizer/`, `history/`. Each has `components/`, `schemas/` (Zod), `types/`, and where relevant `api/` (client mutation hooks) and `server/` (Gemini adapters, Prisma actions/queries, mappers). `index.ts` is the public API.
+- `src/lib/` — shared server/client infrastructure: `db.ts` (Prisma singleton), `gemini.ts` (GoogleGenAI singleton), `extractors/` (PDF via unpdf, DOCX via mammoth, dispatcher `extract-text.ts`), `file-validator.ts`, `text-stats.ts`, `fact-checker.ts`, `api-client.ts`, `utils.ts`.
+- `src/components/shared/` — cross-feature UI (navbar, file-dropzone, confirm-dialog, etc.).
+- `src/config/env.ts` — Zod-validated env parsing (server-only).
+- `prisma/` — `schema.prisma` (`DetectionRecord`, `HumanizationRecord`), `migrations/`, `seed.ts`, local `dev.db`.
+- `ai_text_detector_humanizer_studio_plan.md` — the full implementation plan; `.github/copilot-instructions.md` — a parallel agent guide.
+
+## Conventions
+
+- **Enforced import boundaries** (ESLint `import/no-restricted-paths`): features cannot import other features or anything from `src/app`; `src/components`, `src/lib`, `src/config`, `src/types` cannot import features or app code. Cross-feature imports go through each feature's `index.ts`, which must never re-export `server/` modules.
+- Use the `@/*` path alias for `src/*` imports.
+- Server/client boundary: server-only modules (`config/env.ts`, `lib/db.ts`, `lib/gemini.ts`, feature `server/` code) start with `import 'server-only'`. Never expose Gemini or database config via `NEXT_PUBLIC_`.
+- Env vars are parsed centrally in `src/config/env.ts` with Zod; defaults for model names live there and in `.env.example`.
+- API responses are `{ success, message, data }` or `{ success: false, message, code, errors? }` (`src/types/action-response.ts`). Server actions return `ActionResponse<T>` instead of throwing. Preserve route error codes: `GEMINI_AUTH_FAILED`, `GEMINI_QUOTA_EXCEEDED`, `GEMINI_SERVICE_BUSY`, `VALIDATION_ERROR`, extraction codes.
+- Zod schemas in feature `schemas/` are shared between route handlers and client mutation hooks; model outputs are validated before use.
+- Styling is Material-UI with the `sx` prop (Tailwind is installed but components use MUI). MUI SSR cache comes from `AppRouterCacheProvider` in `layout.tsx`.
+- Files use kebab-case names; components are PascalCase exports.
+
+## Gotchas
+
+- Setup: copy `.env.example` to `.env` and set `DATABASE_URL` (SQLite: `file:./dev.db`) and `GEMINI_API_KEY`, then `npx prisma migrate dev`. The app throws at startup if `DATABASE_URL` is missing.
+- Uploads are validated by **magic bytes**, not MIME type/extension, and capped at 4 MB (`src/lib/file-validator.ts`). Detection requires 50–2000 words; humanize caps at 2000 words (Gemini free-tier quota guards).
+- SQLite has no Prisma enums or scalar arrays, so categorical fields are `String` (Zod-validated in TS) and payloads are JSON-encoded `*Json` columns. UI must never see raw `*Json` strings — `src/features/history/server/mappers.ts` parses them into domain types.
+- `next.config.ts` enables `cacheComponents` (Next.js 16.5.3). Do **not** add `export const runtime = 'nodejs'` to route handlers — it is rejected under cache components (Node is the default anyway). `mammoth` and `unpdf` are in `serverExternalPackages`.
+- Each detect/humanize request makes exactly **one** Gemini call; label calibration, before/after stats, and fact warnings are computed locally (`src/lib/text-stats.ts`, `fact-checker.ts`), not by extra model calls.
+- `HumanizationRecord.sourceDetectionId` is `SetNull` on detection deletion — handle null source links in history detail.
+- This is Next.js 16.5.3 with breaking changes vs. older versions; consult `node_modules/next/dist/docs/` before writing framework code.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
