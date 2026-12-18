@@ -346,6 +346,7 @@ Handle HTTP `400` (validation), `413` (file too large), `429` (Gemini rate limit
 * Use separate env variables (`GEMINI_DETECT_MODEL` & `GEMINI_HUMANIZE_MODEL`) so models can be downgraded/swapped without code changes.
 
 ## 7. Step-by-Step Execution Planning (Atomic AI-Agent Tasks)
+RULES MARKDONE [X] IF DONE
 
 Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify files outside the listed **Files**. After completing each phase, run its **Gate Check** command before starting the next phase.
 
@@ -384,6 +385,7 @@ Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify f
 
 ---
 
+
 ### Phase 2 — Pure Utilities & Document Extractors (`src/lib/`)
 
 * [x] **Task 2.1 — Helper utilities**
@@ -415,26 +417,27 @@ Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify f
 
 ### Phase 3 — Feature: AI Detector (`src/features/ai-detector/` + `api/detect`)
 
-* [ ] **Task 3.1 — Schemas & types**
+* [x] **Task 3.1 — Schemas & types**
   * **Files:** `src/features/ai-detector/schemas/detection-schema.ts`, `src/features/ai-detector/types/detection.types.ts`
   * **Spec:** Define Zod schemas for `detectTextInputSchema`, `geminiDetectionOutputSchema` (`score`, `summary`, `signals[]`, `flaggedParagraphs[]`), and `detectionResultSchema`. Re-export inferred TypeScript types in `detection.types.ts`.
 
-* [ ] **Task 3.2 — Detector port interface & Gemini adapter**
+* [x] **Task 3.2 — Detector port interface & Gemini adapter**
   * **Files:** `src/features/ai-detector/server/detector-provider.ts`, `src/features/ai-detector/server/gemini-detector.ts`
   * **Spec:** Add `import 'server-only';` to both. Define `DetectorProvider` interface in `detector-provider.ts`. Implement `geminiDetector` in `gemini-detector.ts`:
     * Enforce 1 single call to `genAI.models.generateContent` using `env.GEMINI_DETECT_MODEL` with JSON output schema.
     * Calibrate `label` server-side: `0–34` → `LIKELY_HUMAN`, `35–64` → `MIXED`, `65–100` → `LIKELY_AI`.
     * Set `confidence`: `< 150` words → `LOW`, `150–399` → `MEDIUM`, `>= 400` → `HIGH`.
 
-* [ ] **Task 3.3 — `POST /api/detect` Route Handler**
+* [x] **Task 3.3 — `POST /api/detect` Route Handler**
   * **Files:** `src/app/api/detect/route.ts`
   * **Spec:** Add `export const runtime = 'nodejs';`. Flow: `extractTextFromRequest` → reject `< 50` or `> 2000` words (`400`) → `computeTextStats` → `geminiDetector.analyze` → return JSON. Map Gemini `429` / `503` errors to clean HTTP `429` / `503` JSON responses.
+  * **Deviation (implemented):** `export const runtime = 'nodejs'` was omitted — it is rejected by `nextConfig.cacheComponents` in Next.js 16.5.3 (Node is the default runtime anyway). Also maps `401`/`403` → `502 GEMINI_AUTH_FAILED` and fails fast when `GEMINI_API_KEY` is empty.
 
-* [ ] **Task 3.4 — Client mutation hook**
+* [x] **Task 3.4 — Client mutation hook**
   * **Files:** `src/features/ai-detector/api/use-detect-content.ts`
   * **Spec:** `'use client'`; export `useDetectContent()` using TanStack Query `useMutation` accepting `{ text: string } | { file: File }` and calling `POST /api/detect`.
 
-* [ ] **Task 3.5 — Detector UI components & public barrel**
+* [x] **Task 3.5 — Detector UI components & public barrel**
   * **Files:** `src/features/ai-detector/components/score-gauge.tsx`, `signal-list.tsx`, `flagged-paragraphs.tsx`, `detector-panel.tsx`, `src/features/ai-detector/index.ts`
   * **Spec:** Style strictly with MUI `sx` prop. Accept optional `initialText` prop and `onSendToHumanizer?: (payload: { text: string; focusExcerpts: string[] }) => void` callback. Export only client-safe components, hooks, schemas, and types from `index.ts` (NO `server/` exports).
 
@@ -444,23 +447,24 @@ Execute **one task ID at a time** in strict order. Do NOT skip ahead or modify f
 
 ### Phase 4 — Feature: Text Humanizer (`src/features/text-humanizer/` + `api/humanize`)
 
-* [ ] **Task 4.1 — Schemas & types**
+* [x] **Task 4.1 — Schemas & types**
   * **Files:** `src/features/text-humanizer/schemas/humanizer-schema.ts`, `src/features/text-humanizer/types/humanizer.types.ts`
   * **Spec:** Define Zod enums for `language` (`'id' | 'en'`), `tone` (`'casual' | 'semi-formal' | 'formal-natural'`), `intensity` (`'light' | 'medium' | 'strong'`), `humanizeOptionsSchema`, and `humanizeResultSchema`.
 
-* [ ] **Task 4.2 — Gemini humanizer service**
+* [x] **Task 4.2 — Gemini humanizer service**
   * **Files:** `src/features/text-humanizer/server/gemini-humanizer.ts`
   * **Spec:** Add `import 'server-only';`. Call `genAI.models.generateContent` **once** using `env.GEMINI_HUMANIZE_MODEL`. Inject strict anti-cliché rules (Indonesian & English), sentence rhythm variation, and locked tone register. Compute `beforeStats` & `afterStats` via `computeTextStats`, and `warnings` via `findMissingFacts`.
 
-* [ ] **Task 4.3 — `POST /api/humanize` Route Handler**
+* [x] **Task 4.3 — `POST /api/humanize` Route Handler**
   * **Files:** `src/app/api/humanize/route.ts`
   * **Spec:** Add `export const runtime = 'nodejs';`. Flow: `extractTextFromRequest` (or JSON body with `options` + optional `focusExcerpts`) → enforce max `2000` words (`400`) → `humanizeWithGemini` → return JSON with HTTP `429`/`503` mapping.
+  * **Deviation (implemented):** Same as Task 3.3 — `export const runtime = 'nodejs'` omitted (rejected by `nextConfig.cacheComponents` in Next.js 16.5.3; Node is the default runtime). Also maps `401`/`403` → `502 GEMINI_AUTH_FAILED` and fails fast when `GEMINI_API_KEY` is empty. Multipart options (`language`, `tone`, `intensity`, `preserveFacts`) are read from a cloned request after `extractTextFromRequest` consumes the body.
 
-* [ ] **Task 4.4 — Client mutation hook**
+* [x] **Task 4.4 — Client mutation hook**
   * **Files:** `src/features/text-humanizer/api/use-humanize-text.ts`
   * **Spec:** `'use client'`; export `useHumanizeText()` using TanStack Query `useMutation` calling `POST /api/humanize`.
 
-* [ ] **Task 4.5 — Humanizer UI components & public barrel**
+* [x] **Task 4.5 — Humanizer UI components & public barrel**
   * **Files:** `src/features/text-humanizer/components/tone-controls.tsx`, `metric-comparison.tsx`, `side-by-side-diff.tsx`, `humanizer-panel.tsx`, `src/features/text-humanizer/index.ts`
   * **Spec:** Style with MUI `sx` prop. Accept optional `initialText`, `focusExcerpts`, and `onRecheckScore?: (rewrittenText: string) => void` callback. Include copy-to-clipboard button with Sonner toast and optional `.txt` download button. Keep `index.ts` strictly client-safe.
 
