@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model DetectionRecord {
+  id                    String               @id @default(cuid())
+  inputType             String
+  fileName              String?
+  wordCount             Int
+  score                 Int
+  label                 String
+  confidence            String
+  summary               String
+  signalsJson           String
+  flaggedParagraphsJson String
+  statsJson             String
+  excerptPreview        String
+  analysisMethod        String
+  modelUsed             String
+  createdAt             DateTime             @default(now())
+  humanizations         HumanizationRecord[]
+
+  @@index([createdAt])
+}
+
+model HumanizationRecord {
+  id                String           @id @default(cuid())
+  sourceDetectionId String?
+  sourceDetection   DetectionRecord? @relation(fields: [sourceDetectionId], references: [id], onDelete: SetNull)
+  inputType         String
+  fileName          String?
+  language          String
+  tone              String
+  intensity         String
+  changesJson       String
+  warningsJson      String
+  beforeStatsJson   String
+  afterStatsJson    String
+  inputPreview      String
+  outputPreview     String
+  modelUsed         String
+  createdAt         DateTime         @default(now())
+
+  @@index([createdAt])
+  @@index([sourceDetectionId])
+}
